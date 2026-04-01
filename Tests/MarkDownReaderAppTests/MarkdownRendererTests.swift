@@ -78,4 +78,47 @@ final class MarkdownRendererTests: XCTestCase {
 
         XCTAssertTrue(rendered.string.contains("let value = 1\nlet other = 2"))
     }
+
+    func testRendererStripsRealYamlFrontMatter() {
+        let rendered = MarkdownRenderer.render(
+            markdown: """
+            ---
+            title: Sample
+            author: Assaf
+            ---
+
+            # Hello
+
+            Body text
+            """,
+            baseURL: nil,
+            appearance: .light
+        )
+
+        XCTAssertFalse(rendered.string.contains("title: Sample"))
+        XCTAssertTrue(rendered.string.contains("Hello"))
+        XCTAssertTrue(rendered.string.contains("Body text"))
+    }
+
+    func testRendererDoesNotStripNormalHorizontalRules() {
+        let rendered = MarkdownRenderer.render(
+            markdown: """
+            ---
+
+            # Daily Digest
+
+            Main content
+
+            ---
+
+            Sources
+            """,
+            baseURL: nil,
+            appearance: .light
+        )
+
+        XCTAssertTrue(rendered.string.contains("Daily Digest"))
+        XCTAssertTrue(rendered.string.contains("Main content"))
+        XCTAssertTrue(rendered.string.contains("Sources"))
+    }
 }

@@ -162,13 +162,59 @@ enum MarkdownRenderer {
         guard normalized.hasPrefix("---\n") else {
             return normalized
         }
-
-        let scanner = normalized.dropFirst(4)
-        guard let closingRange = scanner.range(of: "\n---\n") else {
+        let lines = normalized.components(separatedBy: "\n")
+        guard lines.count >= 3 else {
             return normalized
         }
 
-        return String(scanner[closingRange.upperBound...])
+        var closingIndex: Int?
+        for index in 1..<lines.count {
+            if lines[index] == "---" {
+                closingIndex = index
+                break
+            }
+        }
+
+        guard let closingIndex, closingIndex > 1 else {
+            return normalized
+        }
+
+        let frontMatterLines = Array(lines[1..<closingIndex])
+        guard looksLikeFrontMatter(frontMatterLines) else {
+            return normalized
+        }
+
+        let remainingLines = lines.suffix(from: closingIndex + 1)
+        return remainingLines.joined(separator: "\n")
+    }
+
+    private static func looksLikeFrontMatter(_ lines: [String]) -> Bool {
+        var hasMetadataField = false
+
+        for line in lines {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+
+            if trimmed.isEmpty || trimmed.hasPrefix("#") {
+                continue
+            }
+
+            if trimmed == "---" {
+                return false
+            }
+
+            if trimmed.hasPrefix("- ") {
+                continue
+            }
+
+            if trimmed.contains(":") {
+                hasMetadataField = true
+                continue
+            }
+
+            return false
+        }
+
+        return hasMetadataField
     }
 
     private static func applyFallbackStyling(to attributedString: NSMutableAttributedString, appearance: ReaderAppearance) {
